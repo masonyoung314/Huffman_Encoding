@@ -66,7 +66,31 @@ std::vector<string> combine_symbols(std::priority_queue<std::pair<char, int>, st
 }
 
 std::unordered_map<char, int> get_code_dict(const std::vector<string> &symbols) {
-    
+    std::unordered_map<char, int> code_dict;
+    int path = 0;
+    bool foundLetter = false; // if we find two letters in a row, then the end of the first symbol should be 
+    // 0 and the second 1 
+    // traverse symbol vector backwards to start with most frequent symbols
+    for (int i = symbols.size() - 1; i > 0; --i) {
+        if (symbols.at(i).size() > 1) {
+            // this means we have reached the end of one of the branches
+            // make sure the end of the path is 0 and add to symbol dictionary
+            path = (path << 1) | 1; 
+            foundLetter = false;
+        }
+        else if ((symbols.at(i).size() == 1) && (!foundLetter)) {
+            path = (path << 1);
+            code_dict[symbols.at(i).at(0)] = path;
+            foundLetter = true;
+        }
+        else if ((symbols.at(i).size() == 1) && (foundLetter)) {
+            path = (path << 1) | 1;
+            code_dict[symbols.at(i).at(0)] = path;
+            foundLetter = true;
+        }
+    }
+
+    return code_dict;
 }
 
 
