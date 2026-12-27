@@ -19,6 +19,7 @@ using std::cout;
 // Output encoded version of file with only 1's and 0's
 
 
+
 struct CompareFrequencies {
     bool operator() (const std::pair<std::string, int> symb1, const std::pair<std::string, int> symb2) {
         // Create Min-heap
@@ -94,7 +95,7 @@ std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symb
 }
 
 
-void encode(std::unordered_map<char, int> &freqs, std::ofstream &outFile) {
+void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, std::ofstream &outFile) {
     std::unordered_map<char, int> symbol_dict; // symbol and binary represenation 
     std::priority_queue<std::pair<std::string, int>, std::vector<std::pair<std::string, int>>, CompareFrequencies> symbolFreq;
     std::vector<std::string> symbols;
@@ -113,6 +114,14 @@ void encode(std::unordered_map<char, int> &freqs, std::ofstream &outFile) {
     symbol_dict = get_code_dict(symbols);
 
     // write encoded version to file
+    for (const auto symb : symbol_dict) {
+        outFile << symb.first << ' ' << symb.second << ' ';
+    }
+    char current_char; 
+    while (inFile >> current_char) {
+        int code = symbol_dict[current_char];
+        outFile << code;
+    }
 }
 
 
@@ -135,7 +144,7 @@ int main(int argc, char* argv[]) {
         outFileName = inFileName + "_encoded";
         std::ofstream outFile(outFileName);
         std::unordered_map<char, int> frequencies = find_frequencies(inFile);
-        encode(frequencies, outFile);
+        encode(frequencies, inFile, outFile);
     }
     else {
         // option = "decode";   
