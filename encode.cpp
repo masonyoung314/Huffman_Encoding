@@ -20,7 +20,7 @@ using std::cout;
 
 
 struct CompareFrequencies {
-    bool operator() (const std::pair<char, int> symb1, const std::pair<char, int> symb2) {
+    bool operator() (const std::pair<std::string, int> symb1, const std::pair<std::string, int> symb2) {
         // Create Min-heap
         return symb1.second > symb2.second;
     }
@@ -36,8 +36,8 @@ std::unordered_map<char, int> find_frequencies(std::ifstream &inFile) {
 }
 
 
-std::vector<string> combine_symbols(std::priority_queue<std::pair<char, int>, std::vector<std::pair<char, int>>, CompareFrequencies> &symb_freq) {
-    std::vector<string> symbols;
+std::vector<std::string> combine_symbols(std::priority_queue<std::pair<std::string, int>, std::vector<std::pair<std::string, int>>, CompareFrequencies> &symb_freq) {
+    std::vector<std::string> symbols;
 
     // traverse the priority queue
     // combine two lowest frequency, add to symbol vector, add new symbol to 
@@ -45,19 +45,19 @@ std::vector<string> combine_symbols(std::priority_queue<std::pair<char, int>, st
     while (symb_freq.size() > 1) {
         // need at least two symbols left in priority queue to combine
         // get the two symbols
-        std::pair<char, int> symb1 = symb_freq.front();
+        std::pair<std::string, int> symb1 = symb_freq.top();
         symb_freq.pop();
-        std::pair<char, int> symb2 = symb_freq.front();
+        std::pair<std::string, int> symb2 = symb_freq.top();
         symb_freq.pop();
         
         // combine the symbols
         std::pair<std::string, int> combinedSymb;
-        combinedSymb.first = std::string() + symb1.first + symb2.first;
+        combinedSymb.first = symb1.first + symb2.first;
         combinedSymb.second = symb1.second + symb2.second;
         
         // add the symbols we combined to the symbol vector
-        symbols.push_back(std::string(1, symb1.first));
-        symbols.push_back(std::string(1, symb2.first));
+        symbols.push_back(symb1.first);
+        symbols.push_back(symb2.first);
         // add back into the priority queue
         symb_freq.push(combinedSymb);
     }
@@ -65,7 +65,7 @@ std::vector<string> combine_symbols(std::priority_queue<std::pair<char, int>, st
     return symbols;
 }
 
-std::unordered_map<char, int> get_code_dict(const std::vector<string> &symbols) {
+std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symbols) {
     std::unordered_map<char, int> code_dict;
     int path = 0;
     bool foundLetter = false; // if we find two letters in a row, then the end of the first symbol should be 
@@ -96,11 +96,14 @@ std::unordered_map<char, int> get_code_dict(const std::vector<string> &symbols) 
 
 void encode(std::unordered_map<char, int> &freqs, std::ofstream &outFile) {
     std::unordered_map<char, int> symbol_dict; // symbol and binary represenation 
-    std::priority_queue<std::pair<char, int>, std::vector<std::pair<char, int>>, CompareFrequencies> symbolFreq;
-    std::vector<string> symbols;
+    std::priority_queue<std::pair<std::string, int>, std::vector<std::pair<std::string, int>>, CompareFrequencies> symbolFreq;
+    std::vector<std::string> symbols;
     // populate the priority queue
     for (const auto freq : freqs) {
-        symbolFreq.push(freq);
+        std::pair<std::string, int> symb_freq;
+        symb_freq.first = std::string() + freq.first;
+        symb_freq.second = freq.second;
+        symbolFreq.push(symb_freq);
     } 
 
     // get vector with symbols
@@ -109,6 +112,7 @@ void encode(std::unordered_map<char, int> &freqs, std::ofstream &outFile) {
     // traverse vector with symbols to get the dictionary
     symbol_dict = get_code_dict(symbols);
 
+    // write encoded version to file
 }
 
 
