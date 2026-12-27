@@ -6,6 +6,8 @@
 #include <vector>
 #include <unordered_map>
 #include <queue>
+#include <filesystem>
+
 
 
 
@@ -50,7 +52,6 @@ std::vector<std::string> combine_symbols(std::priority_queue<std::pair<std::stri
         symb_freq.pop();
         std::pair<std::string, int> symb2 = symb_freq.top();
         symb_freq.pop();
-        
         // combine the symbols
         std::pair<std::string, int> combinedSymb;
         combinedSymb.first = symb1.first + symb2.first;
@@ -61,8 +62,9 @@ std::vector<std::string> combine_symbols(std::priority_queue<std::pair<std::stri
         symbols.push_back(symb2.first);
         // add back into the priority queue
         symb_freq.push(combinedSymb);
+        std::cout << "=";
     }
-
+    
     return symbols;
 }
 
@@ -89,13 +91,14 @@ std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symb
             code_dict[symbols.at(i).at(0)] = path;
             foundLetter = true;
         }
+        std::cout << "=";
     }
 
     return code_dict;
 }
 
 
-void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, std::ofstream &outFile) {
+void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, std::ofstream &outFile, const std::filesystem::path& outPath) {
     std::unordered_map<char, int> symbol_dict; // symbol and binary represenation 
     std::priority_queue<std::pair<std::string, int>, std::vector<std::pair<std::string, int>>, CompareFrequencies> symbolFreq;
     std::vector<std::string> symbols;
@@ -105,6 +108,7 @@ void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, std::of
         symb_freq.first = std::string() + freq.first;
         symb_freq.second = freq.second;
         symbolFreq.push(symb_freq);
+        std::cout << "=";
     } 
 
     // get vector with symbols
@@ -116,12 +120,30 @@ void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, std::of
     // write encoded version to file
     for (const auto symb : symbol_dict) {
         outFile << symb.first << ' ' << symb.second << ' ';
+        std::cout << "=";
     }
     char current_char; 
+    inFile.clear();
+    inFile.seekg(0, std::ios::beg);
     while (inFile >> current_char) {
         int code = symbol_dict[current_char];
         outFile << code;
+        std::cout << "=";
     }
+
+    outFile.flush();
+
+    std::cout << "\nFinished encoding file!\n";
+    std::cout << "New file size: ";
+    try {
+        std::uintmax_t file_size = std::filesystem::file_size(outPath);
+        std::cout << file_size << " bytes\n";
+    }
+    catch (const std::filesystem::filesystem_error& e) {
+        std::cerr << "Error: " << e.what() << '\n';
+    }
+
+    std::cout << "Find the compressed file at " << outPath << '\n';
 }
 
 
@@ -143,8 +165,21 @@ int main(int argc, char* argv[]) {
         // option = "encode";
         outFileName = inFileName + "_encoded";
         std::ofstream outFile(outFileName);
+        std::filesystem::path inFilePath = inFileName;
+        std::filesystem::path outFilePath = outFileName;
+        std::cout << "Encoding " << inFileName << " by creating a Huffman encoding of the file.\n";
+        std::cout << "Current file size: ";
+        try {
+            std::uintmax_t originalFileSize = std::filesystem::file_size(inFilePath);
+            std::cout << originalFileSize << " bytes\n";
+        }
+        catch (const std::filesystem::filesystem_error& e) {
+            std::cerr << "Error: " << e.what() << '\n';
+        }
+        std::cout << "Encoding...\n";
         std::unordered_map<char, int> frequencies = find_frequencies(inFile);
-        encode(frequencies, inFile, outFile);
+        encode(frequencies, inFile, outFile, outFilePath);
+        
     }
     else {
         // option = "decode";   
