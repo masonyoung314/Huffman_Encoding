@@ -1,0 +1,116 @@
+#include <algorithm>
+#include <iostream>
+#include <cstdlib>
+#include <fstream>
+#include <utility>
+#include <vector>
+#include <unordered_map>
+#include <queue>
+
+
+
+using std::cout;
+
+// Initial idea:
+// Keep track of total number of symbols (including repeats)
+// Parse file, adding symbols to a hashmap of symbol: frequency
+// Estimate probability with (frequency / total) symbols
+// Create a binary tree by combining symbols with lowest probabilities until we reach the root node
+// Output encoded version of file with only 1's and 0's
+
+
+struct CompareFrequencies {
+    bool operator() (const std::pair<char, int> symb1, const std::pair<char, int> symb2) {
+        // Create Min-heap
+        return symb1.second > symb2.second;
+    }
+};
+
+std::unordered_map<char, int> find_frequencies(std::ifstream &inFile) {
+    char curr_char;
+    std::unordered_map<char, int> freqs;
+    while (inFile >> curr_char) {
+        freqs[curr_char] += 1;
+    }
+    return freqs;
+}
+
+
+std::vector<string> combine_symbols(std::priority_queue<std::pair<char, int>, std::vector<std::pair<char, int>>, CompareFrequencies> &symb_freq) {
+    std::vector<string> symbols;
+
+    // traverse the priority queue
+    // combine two lowest frequency, add to symbol vector, add new symbol to 
+    // priority queue with new frequency
+    while (symb_freq.size() > 1) {
+        // need at least two symbols left in priority queue to combine
+        // get the two symbols
+        std::pair<char, int> symb1 = symb_freq.front();
+        symb_freq.pop();
+        std::pair<char, int> symb2 = symb_freq.front();
+        symb_freq.pop();
+        
+        // combine the symbols
+        std::pair<std::string, int> combinedSymb;
+        combinedSymb.first = std::string() + symb1.first + symb2.first;
+        combinedSymb.second = symb1.second + symb2.second;
+        
+        // add the symbols we combined to the symbol vector
+        symbols.push_back(std::string(1, symb1.first));
+        symbols.push_back(std::string(1, symb2.first));
+        // add back into the priority queue
+        symb_freq.push(combinedSymb);
+    }
+
+    return symbols;
+}
+
+std::unordered_map<char, int> get_code_dict(const std::vector<string> &symbols) {
+    
+}
+
+
+void encode(std::unordered_map<char, int> &freqs, std::ofstream &outFile) {
+    std::unordered_map<char, int> symbol_dict; // symbol and binary represenation 
+    std::priority_queue<std::pair<char, int>, std::vector<std::pair<char, int>>, CompareFrequencies> symbolFreq;
+    std::vector<string> symbols;
+    // populate the priority queue
+    for (const auto freq : freqs) {
+        symbolFreq.push(freq);
+    } 
+
+    // get vector with symbols
+    symbols = combine_symbols(symbolFreq);
+
+    // traverse vector with symbols to get the dictionary
+    symbol_dict = get_code_dict(symbols);
+
+}
+
+
+int main(int argc, char* argv[]) {
+    // arguments: executable, encode/decode, file to encode
+// std::string option;
+
+    if (argc < 3) {
+        cout << "Error: expected more command line arguments.\n";
+        std::exit(1);
+    }
+
+    std::string inFileName = argv[2];
+    std::ifstream inFile(inFileName);
+
+    std::string outFileName;
+
+    if (*argv[1] == 'e') {
+        // option = "encode";
+        outFileName = inFileName + "_encoded";
+        std::ofstream outFile(outFileName);
+        std::unordered_map<char, int> frequencies = find_frequencies(inFile);
+        encode(frequencies, outFile);
+    }
+    else {
+        // option = "decode";   
+        outFileName = inFileName + "_decoded";
+    }
+}
