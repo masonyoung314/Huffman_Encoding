@@ -74,7 +74,7 @@ std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symb
     bool foundLetter = false; // if we find two letters in a row, then the end of the first symbol should be 
     // 0 and the second 1 
     // traverse symbol vector backwards to start with most frequent symbols
-    for (int i = symbols.size() - 1; i > 0; --i) {
+    for (int i = symbols.size() - 1; i >= 0; --i) {
         if (symbols.at(i).size() > 1) {
             // this means we have reached the end of one of the branches
             // make sure the end of the path is 0 and add to symbol dictionary
@@ -91,6 +91,7 @@ std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symb
             code_dict[symbols.at(i).at(0)] = path;
             foundLetter = true;
         }
+        std::cout << "Symbol: " << symbols.at(i) << " Path: " << path << '\n';
         std::cout << "=";
     }
 
@@ -167,8 +168,8 @@ int main(int argc, char* argv[]) {
         std::ofstream outFile(outFileName);
         std::filesystem::path inFilePath = inFileName;
         std::filesystem::path outFilePath = outFileName;
-        std::cout << "Encoding " << inFileName << " by creating a Huffman encoding of the file.\n";
-        std::cout << "Current file size: ";
+        std::cout << "Encoding " << inFileName << " by creating a Huffman coding of the file.\n";
+        std::cout << "Original file size: ";
         try {
             std::uintmax_t originalFileSize = std::filesystem::file_size(inFilePath);
             std::cout << originalFileSize << " bytes\n";
