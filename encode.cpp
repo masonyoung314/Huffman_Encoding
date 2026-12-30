@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <queue>
 #include <filesystem>
+#inlcude <cmath>
 
 
 
@@ -29,6 +30,11 @@ struct CompareFrequencies {
     }
 };
 
+int stob(const std::string& s) {
+    // take in string representing binary and convert to integer
+    return stoi(s, nullptr, 2);
+}
+
 std::unordered_map<char, int> find_frequencies(std::ifstream &inFile) {
     char curr_char;
     std::unordered_map<char, int> freqs;
@@ -45,6 +51,9 @@ std::vector<std::string> combine_symbols(std::priority_queue<std::pair<std::stri
     // traverse the priority queue
     // combine two lowest frequency, add to symbol vector, add new symbol to 
     // priority queue with new frequency
+    if (symb_freq.size() == 1) {
+        symbols.push_back(symb_freq.top().first);
+    }
     while (symb_freq.size() > 1) {
         // need at least two symbols left in priority queue to combine
         // get the two symbols
@@ -56,15 +65,13 @@ std::vector<std::string> combine_symbols(std::priority_queue<std::pair<std::stri
         std::pair<std::string, int> combinedSymb;
         combinedSymb.first = symb1.first + symb2.first;
         combinedSymb.second = symb1.second + symb2.second;
-        
         // add the symbols we combined to the symbol vector
-        symbols.push_back(symb1.first);
         symbols.push_back(symb2.first);
+        symbols.push_back(symb1.first);
         // add back into the priority queue
         symb_freq.push(combinedSymb);
         std::cout << "=";
     }
-    
     return symbols;
 }
 
@@ -87,9 +94,15 @@ std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symb
             foundLetter = true;
         }
         else if ((symbols.at(i).size() == 1) && (foundLetter)) {
-            path = (path << 1) | 1;
+            if (path % 2 == 0) {
+                path = path | 1;
+            }
+            else {
+                path = (path << 1);
+            }
             code_dict[symbols.at(i).at(0)] = path;
             foundLetter = true;
+            // need to check if end of path is 0 or one before we commit to this
         }
         std::cout << "Symbol: " << symbols.at(i) << " Path: " << path << '\n';
         std::cout << "=";
@@ -126,6 +139,8 @@ void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, std::of
     char current_char; 
     inFile.clear();
     inFile.seekg(0, std::ios::beg);
+    int current_byte = 0;
+    int current_bit = 1;
     while (inFile >> current_char) {
         int code = symbol_dict[current_char];
         outFile << code;
@@ -149,8 +164,7 @@ void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, std::of
 
 
 int main(int argc, char* argv[]) {
-    // arguments: executable, encode/decode, file to encode
-// std::string option;
+    // arguments: executable, encode/decode (e or d), file to encode/decode
 
     if (argc < 3) {
         cout << "Error: expected more command line arguments.\n";
