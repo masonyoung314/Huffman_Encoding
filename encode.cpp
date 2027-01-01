@@ -31,8 +31,17 @@ struct CompareFrequencies {
 };
 
 int stob(const std::string& s) {
-    // take in string representing binary and convert to integer
+    // take in string containing binary and convert to integer
     return stoi(s, nullptr, 2);
+}
+
+int total_bits(const std::unordered_map<char, int>& codes) {
+    int total = 0;
+    for (const auto& code : codes) {
+        total += code.second;
+    }
+
+    int bits = std::ceil(std::sqrt(total));
 }
 
 std::unordered_map<char, int> find_frequencies(std::ifstream &inFile) {
