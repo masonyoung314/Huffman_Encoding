@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <queue>
 #include <filesystem>
-#inlcude <cmath>
+#include <cmath>
 
 
 
@@ -30,6 +30,11 @@ struct CompareFrequencies {
     }
 };
 
+struct Code {
+    int code_size; // actual number of bits in code
+    std::bitset<8> bits;
+};
+
 int stob(const std::string& s) {
     // take in string containing binary and convert to integer
     return stoi(s, nullptr, 2);
@@ -41,7 +46,11 @@ int total_bits(const std::unordered_map<char, int>& codes) {
         total += code.second;
     }
 
-    int bits = std::ceil(std::sqrt(total));
+    return std::ceil(std::sqrt(total));
+}
+
+int bits_from_int(int num) {
+    return std::ceil(std::sqrt(num));
 }
 
 std::unordered_map<char, int> find_frequencies(std::ifstream &inFile) {
@@ -85,7 +94,7 @@ std::vector<std::string> combine_symbols(std::priority_queue<std::pair<std::stri
 }
 
 std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symbols) {
-    std::unordered_map<char, int> code_dict;
+    std::unordered_map<char, Code> code_dict;
     int path = 0;
     bool foundLetter = false; // if we find two letters in a row, then the end of the first symbol should be 
     // 0 and the second 1 
@@ -99,7 +108,7 @@ std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symb
         }
         else if ((symbols.at(i).size() == 1) && (!foundLetter)) {
             path = (path << 1);
-            code_dict[symbols.at(i).at(0)] = path;
+            code_dict[symbols.at(i).at(0)] = {bits_from_int(path), std::bitset<8>(path)};
             foundLetter = true;
         }
         else if ((symbols.at(i).size() == 1) && (foundLetter)) {
@@ -109,7 +118,7 @@ std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symb
             else {
                 path = (path << 1);
             }
-            code_dict[symbols.at(i).at(0)] = path;
+            code_dict[symbols.at(i).at(0)] = {bits_from_int(path), std::bitset<8>(path)};
             foundLetter = true;
             // need to check if end of path is 0 or one before we commit to this
         }
@@ -121,8 +130,9 @@ std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symb
 }
 
 
-void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, std::ofstream &outFile, const std::filesystem::path& outPath) {
-    std::unordered_map<char, int> symbol_dict; // symbol and binary represenation 
+void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, 
+            std::ofstream &outFile, const std::filesystem::path& outPath) {
+    std::unordered_map<char, Code> symbol_dict;
     std::priority_queue<std::pair<std::string, int>, std::vector<std::pair<std::string, int>>, CompareFrequencies> symbolFreq;
     std::vector<std::string> symbols;
     // populate the priority queue
@@ -148,13 +158,31 @@ void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile, std::of
     char current_char; 
     inFile.clear();
     inFile.seekg(0, std::ios::beg);
-    int current_byte = 0;
-    int current_bit = 1;
+    int num_bits = total_bits(symbol_dict); 
+    std::vector<int> bits(num_bits);
+    int current_bits = 0;
+    // loop through each character, 
+    // add the bits to a string
+    // if not size 8, then move to next character
+    // continue adding bits until reaching size 8
+    // print to file
+    // repeat until reaching the end of the file
+    std::string current_byte = "";
     while (inFile >> current_char) {
         int code = symbol_dict[current_char];
-        outFile << code;
-        std::cout << "=";
+        int size_of_code = bits_from_int(code);
+        int end = current_bits + size_of_code;
+        int j = 0;
+        for (int i = 0; i < num_bits; ++i) {
+            if (i >= current_bits && i < end) {
+               bits[i] = code_bits[j];
+               j++;
+            }
+        }
+        current_bits += size_of_code;
     }
+
+    outFile << bits;
 
     outFile.flush();
 
