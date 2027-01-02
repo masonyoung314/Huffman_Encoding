@@ -170,11 +170,13 @@ void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile,
     std::bitset<8> current_byte;
     std::bitset<8> current_code;
     int current_byte_idx = 0;
+    bool dirty = false;
     while (inFile >> current_char) {
         current_code = symbol_dict[current_char].bits;
         int current_size = symbol_dict[current_char].code_size;
         for (int i = 0; i < current_size; ++i) {
             if (current_byte_idx == 8) {
+                std::cout << "ENTERED HERE\n";
                 current_byte_idx = 0;
                 std::bitset<8> output_bits;
                 for (int j = 0; j < 8; ++j) {
@@ -182,12 +184,21 @@ void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile,
                 }
                 uint8_t output_byte = static_cast<uint8_t>(output_bits.to_ulong());
                 outFile.write(reinterpret_cast<const char*>(&output_byte), 1);
+                dirty = false;
             }
             current_byte[current_byte_idx] = current_code[i];
             current_byte_idx++;
+            dirty = true;
         }
     }
-
+    if (dirty) {
+        std::bitset<8> output_bits;
+        for (int j = 0; j < current_byte_idx; ++j) {
+            output_bits[current_byte_idx - 1 - j] = current_byte[j];
+        }
+        uint8_t output_byte = static_cast<uint8_t>(output_bits.to_ulong());
+        outFile.write(reinterpret_cast<const char*>(&output_byte), 1);  
+    }
     outFile.flush();
 
     std::cout << "\nFinished encoding file!\n";
@@ -219,7 +230,13 @@ int main(int argc, char* argv[]) {
 
     if (*argv[1] == 'e') {
         // option = "encode";
-        outFileName = inFileName + "_encoded";
+        for (size_t i = 0; i < inFileName.size(); ++i) {
+            if (inFileName.at(i) == '.') {
+                break;
+            }
+            outFileName += inFileName.at(i);
+        }
+        outFileName = outFileName + "_encoded.bin";
         std::ofstream outFile(outFileName, std::ios::binary);
         std::filesystem::path inFilePath = inFileName;
         std::filesystem::path outFilePath = outFileName;
