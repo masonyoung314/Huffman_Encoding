@@ -40,14 +40,14 @@ int stob(const std::string& s) {
     return stoi(s, nullptr, 2);
 }
 
-int total_bits(const std::unordered_map<char, int>& codes) {
-    int total = 0;
-    for (const auto& code : codes) {
-        total += code.second;
-    }
-
-    return std::ceil(std::sqrt(total));
-}
+// int total_bits(const std::unordered_map<char, int>& codes) {
+//     int total = 0;
+//     for (const auto& code : codes) {
+//         total += code.second;
+//     }
+//
+//     return std::ceil(std::sqrt(total));
+// }
 
 int bits_from_int(int num) {
     return std::ceil(std::sqrt(num));
@@ -93,7 +93,7 @@ std::vector<std::string> combine_symbols(std::priority_queue<std::pair<std::stri
     return symbols;
 }
 
-std::unordered_map<char, int> get_code_dict(const std::vector<std::string> &symbols) {
+std::unordered_map<char, Code> get_code_dict(const std::vector<std::string> &symbols) {
     std::unordered_map<char, Code> code_dict;
     int path = 0;
     bool foundLetter = false; // if we find two letters in a row, then the end of the first symbol should be 
@@ -152,14 +152,14 @@ void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile,
 
     // write encoded version to file
     for (const auto symb : symbol_dict) {
-        outFile << symb.first << ' ' << symb.second << ' ';
+        outFile << symb.first << ' ' << symb.second.bits << ' ';
         std::cout << "=";
     }
     char current_char; 
     inFile.clear();
     inFile.seekg(0, std::ios::beg);
-    int num_bits = total_bits(symbol_dict); 
-    std::vector<int> bits(num_bits);
+    // int num_bits = total_bits(symbol_dict); 
+    // std::vector<int> bits(num_bits);
     int current_bits = 0;
     // loop through each character, 
     // add the bits to a string
@@ -167,22 +167,26 @@ void encode(std::unordered_map<char, int> &freqs, std::ifstream &inFile,
     // continue adding bits until reaching size 8
     // print to file
     // repeat until reaching the end of the file
-    std::string current_byte = "";
+    std::bitset<8> current_byte;
+    std::bitset<8> current_code;
+    int current_byte_idx = 0;
     while (inFile >> current_char) {
-        int code = symbol_dict[current_char];
-        int size_of_code = bits_from_int(code);
-        int end = current_bits + size_of_code;
-        int j = 0;
-        for (int i = 0; i < num_bits; ++i) {
-            if (i >= current_bits && i < end) {
-               bits[i] = code_bits[j];
-               j++;
+        current_code = symbol_dict[current_char].bits;
+        int current_size = symbol_dict[current_char].code_size;
+        for (int i = 0; i < current_size; ++i) {
+            if (current_byte_idx == 8) {
+                current_byte_idx = 0;
+                std::bitset<8> output_bits;
+                for (int j = 0; j < 8; ++j) {
+                    output_bits[7 - j] = current_byte[j];
+                }
+                uint8_t output_byte = static_cast<uint8_t>(output_bits.to_ulong());
+                outFile.write(reinterpret_cast<const char*>(&output_byte), 1);
             }
+            current_byte[current_byte_idx] = current_code[i];
+            current_byte_idx++;
         }
-        current_bits += size_of_code;
     }
-
-    outFile << bits;
 
     outFile.flush();
 
@@ -216,7 +220,7 @@ int main(int argc, char* argv[]) {
     if (*argv[1] == 'e') {
         // option = "encode";
         outFileName = inFileName + "_encoded";
-        std::ofstream outFile(outFileName);
+        std::ofstream outFile(outFileName, std::ios::binary);
         std::filesystem::path inFilePath = inFileName;
         std::filesystem::path outFilePath = outFileName;
         std::cout << "Encoding " << inFileName << " by creating a Huffman coding of the file.\n";
